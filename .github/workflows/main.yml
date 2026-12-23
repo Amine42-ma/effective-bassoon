@@ -19,9 +19,15 @@ jobs:
       - name: Unpack the project if it was uploaded as a ZIP file
         run: |
           if [ ! -f project.godot ]; then
-            z="$(ls ./*.zip | head -n1)"
-            echo "Unpacking $z"
-            unzip -q "$z" -d _unzipped
+            shopt -s nullglob
+            # إن وُجدت أجزاء (part) تُستعمل وحدها، وإلا يُفك أي ZIP موجود
+            zips=(./*part*.zip)
+            if [ ${#zips[@]} -eq 0 ]; then zips=(./*.zip); fi
+            if [ ${#zips[@]} -eq 0 ]; then echo "::error::لا يوجد ملف ZIP في المستودع"; exit 1; fi
+            for z in "${zips[@]}"; do
+              echo "Unpacking $z"
+              unzip -qo "$z" -d _unzipped
+            done
             proj="$(dirname "$(find _unzipped -name project.godot | head -n1)")"
             # ملف names.txt المرفوع بجانب الـ ZIP له الأولوية
             if [ -f names.txt ]; then cp names.txt "$RUNNER_TEMP/names.txt"; fi
